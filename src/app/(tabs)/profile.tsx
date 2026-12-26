@@ -1,10 +1,21 @@
-import React from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { s, vs, ms } from "react-native-size-matters";
-import { colors } from "@/theme/colors";
 import Heatmap, { generateYearData } from "@/components/Heatmap";
+import { useSession } from "@/hooks/use-session";
+import { supabase } from "@/lib/supabase";
+import { colors } from "@/theme/colors";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ms, s, vs } from "react-native-size-matters";
 
 function StatCard({
   value,
@@ -25,8 +36,42 @@ function StatCard({
 }
 
 export default function ProfileScreen() {
-  const handleSignOut = () => {
-    console.log("Sign out pressed");
+  const { session } = useSession();
+
+  const username =
+    session?.user.user_metadata?.full_name ||
+    session?.user.user_metadata?.user_name ||
+    "Guest";
+
+  const userEmail = session?.user.email || "guest@example.com";
+
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOutPress = () => {
+    // console.log("Sign out pressed");
+    // console.log(JSON.stringify(session?.user, null, 2));
+    setShowSignOutModal(true);
+  };
+
+  const confirmSignOut = async () => {
+    try {
+      setIsSigningOut(true);
+
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        Alert.alert("Sign out failed", error.message);
+        return;
+      }
+
+      setShowSignOutModal(false);
+    } catch (error) {
+      console.error("Sign out error:", error);
+      Alert.alert("Error", "Something went wrong. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+    }
   };
 
   const data = generateYearData();
@@ -54,8 +99,8 @@ export default function ProfileScreen() {
             />
           </View>
 
-          <Text style={styles.username}>Harsh Thakur</Text>
-          <Text style={styles.email}>example@gmail.com</Text>
+          <Text style={styles.username}>{username}</Text>
+          <Text style={styles.email}>{userEmail}</Text>
         </View>
 
         {/* Statistics */}
@@ -87,7 +132,7 @@ export default function ProfileScreen() {
             styles.signOutButton,
             pressed && styles.buttonPressed,
           ]}
-          onPress={handleSignOut}
+          onPress={handleSignOutPress}
         >
           <Ionicons
             name="log-out-outline"
@@ -98,6 +143,59 @@ export default function ProfileScreen() {
           <Text style={styles.signOutText}>Sign out</Text>
         </Pressable>
       </ScrollView>
+      <Modal
+        visible={showSignOutModal}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setShowSignOutModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowSignOutModal(false)}
+          />
+
+          <View style={styles.confirmModal}>
+            {/* Icon */}
+            <View style={styles.signOutIcon}>
+              <Ionicons name="log-out-outline" size={ms(27)} color="#E57373" />
+            </View>
+
+            {/* Title */}
+            <Text style={styles.modalTitle}>Sign out?</Text>
+
+            {/* Description */}
+            <Text style={styles.modalDescription}>
+              Are you sure you want to sign out of your account? You'll need to
+              log in again to continue.
+            </Text>
+
+            {/* Buttons */}
+            <View style={styles.modalButtons}>
+              <Pressable
+                onPress={() => setShowSignOutModal(false)}
+                disabled={isSigningOut}
+                style={styles.cancelButton}
+              >
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={confirmSignOut}
+                disabled={isSigningOut}
+                style={styles.modalSignOutButton}
+              >
+                {isSigningOut ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Text style={styles.signOutButtonText}>Sign out</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -142,7 +240,7 @@ const styles = StyleSheet.create({
 
   avatar: {
     width: s(70.77),
-    height: vs(67.69),
+    height: vs(61.69),
     borderRadius: ms(38.58),
     backgroundColor: colors.surfaceElevated,
     borderWidth: ms(1.93),
@@ -255,5 +353,94 @@ const styles = StyleSheet.create({
 
   buttonPressed: {
     opacity: 0.7,
+  },
+
+  // Modal overlay
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.72)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: s(25),
+  },
+
+  // Confirmation card
+  confirmModal: {
+    width: "100%",
+    backgroundColor: colors.surface,
+    borderRadius: ms(20),
+    padding: s(22),
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+
+  // Icon container
+  signOutIcon: {
+    width: s(58),
+    height: s(58),
+    borderRadius: ms(30),
+    backgroundColor: "#382322",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: vs(16),
+  },
+
+  // Title
+  modalTitle: {
+    color: colors.text,
+    fontSize: ms(18),
+    fontWeight: "800",
+    marginBottom: vs(9),
+  },
+
+  // Description
+  modalDescription: {
+    color: colors.textSecondary,
+    fontSize: ms(11),
+    lineHeight: vs(19),
+    textAlign: "center",
+    marginBottom: vs(23),
+  },
+
+  // Buttons container
+  modalButtons: {
+    flexDirection: "row",
+    width: "100%",
+    gap: s(10),
+  },
+
+  // Cancel button
+  cancelButton: {
+    flex: 1,
+    height: vs(44),
+    borderRadius: ms(11),
+    backgroundColor: colors.surfaceElevated,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+
+  cancelButtonText: {
+    color: colors.text,
+    fontSize: ms(11),
+    fontWeight: "700",
+  },
+
+  // Modal sign out button
+  modalSignOutButton: {
+    flex: 1,
+    height: vs(44),
+    borderRadius: ms(11),
+    backgroundColor: "#D9534F",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  signOutButtonText: {
+    color: "#FFFFFF",
+    fontSize: ms(11),
+    fontWeight: "800",
   },
 });

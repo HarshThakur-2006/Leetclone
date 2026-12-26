@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.harshthakur.Leetclone"
     },
     "web": {
       "output": "server",
@@ -33,12 +34,21 @@
           "imageWidth": 76
         }
       ],
-      "@react-native-vector-icons/ionicons",
       "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4cecfe31-d37a-4da9-b7e9-4136feee97c4"
+      }
     }
   }
 }

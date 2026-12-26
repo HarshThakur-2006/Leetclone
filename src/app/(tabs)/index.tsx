@@ -1,11 +1,11 @@
-import React from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { s, vs, ms } from "react-native-size-matters";
+import { useSession } from "@/hooks/use-session";
 import { colors } from "@/theme/colors";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ms, s, vs } from "react-native-size-matters";
 
 const actions = [
   {
@@ -50,6 +50,12 @@ function StatCard({
 }
 
 export default function HomeScreen() {
+  const { session } = useSession();
+  const username =
+    session?.user.user_metadata?.full_name ||
+    session?.user.user_metadata?.user_name ||
+    "Guest";
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
       <ScrollView
@@ -75,7 +81,7 @@ export default function HomeScreen() {
 
           <View>
             <Text style={styles.welcomeLabel}>Welcome back</Text>
-            <Text style={styles.username}>Harsh</Text>
+            <Text style={styles.username}>{username}</Text>
           </View>
         </View>
 

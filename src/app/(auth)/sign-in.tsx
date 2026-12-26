@@ -1,10 +1,19 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { s, vs, ms } from "react-native-size-matters";
+import { performOAuth } from "@/lib/oauth";
 import { colors } from "@/theme/colors";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { StatusBar } from "expo-status-bar";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { ms, s, vs } from "react-native-size-matters";
 
 const features = [
   {
@@ -31,9 +40,30 @@ const features = [
 ] as const;
 
 export default function SignInScreen() {
-  const handleLogin = (provider: "google" | "github") => {
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
+
+  const handleLogin = async (provider: "google" | "github") => {
     console.log(`Login with ${provider}`);
+    try {
+      setIsAuthenticating(true);
+      await performOAuth(provider);
+    } catch (e: any) {
+      Alert.alert("Login failed", e.message);
+    } finally {
+      setIsAuthenticating(false);
+    }
   };
+
+  if (isAuthenticating) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Completing authentication...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -135,6 +165,17 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: vs(12),
+  },
+
+  loadingText: {
+    color: colors.textSecondary,
+    fontSize: ms(12),
   },
   container: {
     flexGrow: 1,
